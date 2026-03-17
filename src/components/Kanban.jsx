@@ -4,7 +4,7 @@ const Kanban = ({ data }) => {
   const [state, setState] = useState(data);
   const draggedItem = useRef();
   const sourceContainer = useRef();
-  const draggedItemIndex = useRef();
+  const dropItemAtIndex = useRef();
 
   const handleDragStart = (e, task, category) => {
     draggedItem.current = task;
@@ -22,20 +22,36 @@ const Kanban = ({ data }) => {
     const sourceCategory = sourceContainer.current;
     const item = draggedItem.current;
 
+    let dropIndex = -1; //append
+    if (sourceCategory === targetCategory) {
+      dropIndex = dropItemAtIndex.current;
+    }
+
     setState((prevState) => {
       let result = { ...prevState };
       result[sourceCategory] = result[sourceCategory].filter(
         (task) => task !== item
       );
-
-      result[targetCategory] = [...result[targetCategory], item];
+      if (dropIndex === -1) {
+        result[targetCategory] = [...result[targetCategory], item];
+      } else {
+        result[targetCategory] = [
+          ...result[targetCategory].slice(0, dropIndex),
+          item,
+          ...result[targetCategory].slice(dropIndex)
+        ];
+      }
 
       return result;
     });
   };
 
-  const handleDragOver = (e, category) => {
+  const handleDragOver = (e) => {
     e.preventDefault();
+  };
+
+  const handleDragOverTask = (e, index) => {
+    dropItemAtIndex.current = index;
   };
 
   return (
@@ -46,7 +62,7 @@ const Kanban = ({ data }) => {
             key={category}
             className="category-container"
             onDrop={(e) => handleDrop(e, category)}
-            onDragOver={(e) => handleDragOver(e, category)}
+            onDragOver={handleDragOver}
           >
             <h2>{category}</h2>
             {state[category].map((task, index) => {
@@ -57,6 +73,7 @@ const Kanban = ({ data }) => {
                   draggable
                   onDragStart={(e) => handleDragStart(e, task, category, index)}
                   onDragEnd={handleDragEnd}
+                  onDragOver={(e) => handleDragOverTask(e, index)}
                 >
                   {task}
                 </div>
